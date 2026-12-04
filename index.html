@@ -1,1 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新聞進捗管理アプリ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Zen Maru Gothic for cute style) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
+            background-color: #f7fee7; /* 爽やかなライトグリーン/イエロー系背景 */
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between">
 
+    <!-- ヘッダー -->
+    <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">📰</span>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide">新聞づくり進捗ダッシュボード</h1>
+                    <p class="text-xs text-emerald-100">みんなで協力して素敵な新聞を完成させよう！</p>
+                </div>
+            </div>
+            <!-- 現在日時の表示 & 締切までのカウントダウン -->
+            <div id="date-status" class="bg-emerald-700/80 px-4 py-2 rounded-xl text-sm border border-emerald-500/50 flex flex-col sm:flex-row items-center gap-2">
+                <div id="today-display" class="font-semibold"></div>
+                <div class="hidden sm:block text-emerald-300">|</div>
+                <div id="deadline-badge" class="text-xs bg-amber-400 text-amber-950 font-bold px-2 py-0.5 rounded-full shadow-sm"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-6xl mx-auto px-4 py-6 w-full flex-grow grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <!-- 左側：班ごとの進捗カード（3カラム分） -->
+        <div class="lg:col-span-3 space-y-6">
+            
+            <!-- コントロールバー（全展開・フィルターなど） -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-100 flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-600">表示フィルタ:</span>
+                    <select id="filter-team" class="bg-slate-50 border border-slate-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="all">すべての班を表示</option>
+                        <option value="レク班">レク班</option>
+                        <option value="広報班">広報班</option>
+                        <option value="学習班">学習班</option>
+                        <option value="生活班">生活班</option>
+                        <option value="保健班">保健班</option>
+                        <option value="奉仕班">奉仕班</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="resetAllProgress()" class="text-xs bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg font-medium transition">
+                        進捗リセット
+                    </button>
+                    <span id="overall-progress-text" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                        全体完了度: 0%
+                    </span>
+                </div>
+            </div>
+
+            <!-- 班コンテナ -->
+            <div id="teams-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- JavaScriptで動的生成 -->
+            </div>
+
+        </div>
+
+        <!-- 右側：スケジュール・カレンダー・締切確認 -->
+        <div class="space-y-6">
+            
+            <!-- カレンダー / スケジュールウィジェット -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-emerald-100 sticky top-24">
+                <h2 class="text-base font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <span>📅</span> 12月スケジュール
+                </h2>
+                
+                <!-- カレンダー本体 (簡易表示 & 締切強調) -->
+                <div class="bg-emerald-50/50 rounded-xl p-3 border border-emerald-100 mb-4">
+                    <div class="text-center font-bold text-emerald-800 text-sm mb-2">2026年 12月</div>
+                    <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 mb-1">
+                        <span class="text-rose-500">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="text-blue-500">土</span>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-xs">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+
+                <!-- 締切インフォボックス -->
+                <div class="space-y-3">
+                    <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <div class="text-xs font-bold text-amber-800">12月9日 (水)</div>
+                            <div class="text-sm font-extrabold text-amber-900">第一締切</div>
+                            <p class="text-xs text-amber-700 mt-0.5">下書き・パーツが揃っているか確認しよう！</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 flex items-start gap-3">
+                        <span class="text-xl">🔥</span>
+                        <div>
+                            <div class="text-xs font-bold text-rose-800">12月11日 (金)</div>
+                            <div class="text-sm font-extrabold text-rose-900">最終締め切り</div>
+                            <p class="text-xs text-rose-700 mt-0.5">清書完了・新聞発行日！ラストスパート！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- クイックヘルプ -->
+                <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+                    <p class="font-bold text-slate-600 mb-1">💡 使い方:</p>
+                    <p>・各項目のボタンを押して「未着手」「下書き完了」「完了」を切り替えます。</p>
+                    <p>・変更は自動的にブラウザに保存されます。</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 text-center text-xs text-slate-500">
+        <p>新聞づくり進捗管理アプリ &copy; 2026 学級・委員会新聞プロジェクト</p>
+    </footer>
+
+    <!-- カスタムメッセージボックス（alert/confirmの代わり） -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-100 text-center space-y-4">
+            <div id="modal-icon" class="text-4xl">✨</div>
+            <h3 id="modal-title" class="font-bold text-lg text-slate-800">確認</h3>
+            <p id="modal-message" class="text-sm text-slate-600">メッセージがここに入ります。</p>
+            <div id="modal-actions" class="flex justify-center gap-3 pt-2">
+                <button id="modal-ok-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition w-full">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // 定義データ
+        const teamNames = ["レク班", "広報班", "学習班", "生活班", "保健班", "奉仕班"];
+        const itemKeys = [
+            { key: "rettering", label: "レタリング", desc: "タイトルや大見出し" },
+            { key: "seisho", label: "清書", desc: "本文のきれいない書き写し" },
+            { key: "top", label: "トップ", desc: "メインの記事・写真" },
+            { key: "tatami", label: "タタミ", desc: "レイアウト・地塗り" },
+            { key: "kakomi", label: "カコミ", desc: "囲み記事・トピック" },
+            { key: "column", label: "コラム", desc: "一言感想・4コマなど" }
+        ];
+
+        // ステータスの種類 (0: 未着手, 1: 下書き完了, 2: 完了)
+        const statuses = [
+            { label: "未着手", bg: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200" },
+            { label: "下書き完了", bg: "bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200" },
+            { label: "完了✨", bg: "bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200" }
+        ];
+
+        // データのロードまたは初期化
+        let progressData = JSON.parse(localStorage.getItem("newspaper_progress_v2")) || {};
+
+        // 初期データがなければ作成
+        teamNames.forEach(team => {
+            if (!progressData[team]) {
+                progressData[team] = {};
+                itemKeys.forEach(item => {
+                    progressData[team][item.key] = 0; // 初期値：未着手(0)
+                });
+            }
+        });
+
+        // 状態保存関数
+        function saveData() {
+            localStorage.setItem("newspaper_progress_v2", JSON.stringify(progressData));
+            renderApp();
+        }
+
+        // カスタムモーダル表示
+        function showModal(title, message, icon = "✨", onOk = null) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('modal-icon').textContent = icon;
+            
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = `<button id="modal-ok-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-sm font-medium transition w-full">OK</button>`;
+            
+            document.getElementById('modal-ok-btn').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (onOk) onOk();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // 進捗リセット
+        function resetAllProgress() {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = "進捗リセットの確認";
+            document.getElementById('modal-message').textContent = "すべての班の進捗状況を「未着手」に戻しますか？";
+            document.getElementById('modal-icon').textContent = "⚠️";
+            
+            const actions = document.getElementById('modal-actions');
+            actions.innerHTML = `
+                <button id="modal-cancel-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium transition w-1/2">キャンセル</button>
+                <button id="modal-confirm-btn" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition w-1/2">リセットする</button>
+            `;
+
+            document.getElementById('modal-cancel-btn').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('modal-confirm-btn').onclick = () => {
+                teamNames.forEach(team => {
+                    itemKeys.forEach(item => {
+                        progressData[team][item.key] = 0;
+                    });
+                });
+                saveData();
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                showModal("リセット完了", "すべての進捗を初期化しました。", "🔄");
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ステータスをトグルする（未着手 -> 下書き完了 -> 完了 -> 未着手）
+        function toggleStatus(team, itemKey) {
+            let current = progressData[team][itemKey];
+            progressData[team][itemKey] = (current + 1) % 3;
+            saveData();
+        }
+
+        // 全体の進捗率計算
+        function calculateOverallProgress() {
+            let totalItems = teamNames.length * itemKeys.length;
+            let completedScore = 0; // 下書き完了は0.5点、完了は1点として計算も可能、ここでは完全完了(2)と下書き完了(1)で換算、あるいはシンプルに完了数
+
+            let score = 0;
+            teamNames.forEach(team => {
+                itemKeys.forEach(item => {
+                    let val = progressData[team][item.key];
+                    if (val === 1) score += 0.5;
+                    if (val === 2) score += 1.0;
+                });
+            });
+
+            let percent = Math.round((score / totalItems) * 100);
+            return percent;
+        }
+
+        // 日付情報の更新と表示
+        function updateDateDisplay() {
+            // 現在日時（システム日時またはデモ用に2026年12月を基準に調整可能だが、システム日時を利用しつつデモ対応）
+            const now = new Date();
+            // テストや評価時に2026年12月2日をベースにする場合はシステムの年月に応じる
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const date = now.getDate();
+            const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][now.getDay()];
+
+            document.getElementById('today-display').innerHTML = `📅 今日: <span class="text-emerald-900 font-bold">${year}年${month}月${date}日 (${dayOfWeek})</span>`;
+
+            // 12/9 および 12/11 までの残り日数カウントダウン
+            const target1 = new Date(year, 11, 9); // 12月9日
+            const target2 = new Date(year, 11, 11); // 12月11日
+            const todayMidnight = new Date(year, now.getMonth(), date);
+
+            const diff1 = Math.ceil((target1 - todayMidnight) / (1000 * 60 * 60 * 24));
+            const diff2 = Math.ceil((target2 - todayMidnight) / (1000 * 60 * 60 * 24));
+
+            let badgeText = "";
+            if (diff2 > 0) {
+                if (diff1 >= 0) {
+                    badgeText = `第一締切まで あと ${diff1} 日`;
+                } else {
+                    badgeText = `最終締切まで あと ${diff2} 日`;
+                }
+            } else if (diff2 === 0) {
+                badgeText = `本日が最終締め切り日です！🔥`;
+            } else {
+                badgeText = `締め切り日は終了しましたお疲れ様でした！🎉`;
+            }
+            document.getElementById('deadline-badge').textContent = badgeText;
+        }
+
+        // カレンダーグリッド描画 (12月)
+        function renderCalendar() {
+            const calendarGrid = document.getElementById('calendar-grid');
+            calendarGrid.innerHTML = "";
+
+            // 2026年12月のカレンダー構成（1日は火曜日）
+            // 日(0) 月(1) 火(2) 水(3) 木(4) 金(5) 土(6)
+            // 2026/12/1 は火曜日なので、日(空), 月(空), 火(1日)
+            const firstDayIndex = 2; // 火曜日
+            const totalDays = 31;
+
+            // 今日の日付を取得（ハイライト用）
+            const now = new Date();
+            const currentDayNum = now.getDate();
+            const isDecember2026 = (now.getFullYear() === 2026 && now.getMonth() === 11);
+
+            // 前月の空白
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                calendarGrid.appendChild(emptyCell);
+            }
+
+            for (let day = 1; day <= totalDays; day++) {
+                const cell = document.createElement('div');
+                cell.className = "py-1.5 rounded-lg flex flex-col items-center justify-center text-xs font-medium relative";
+
+                let isToday = isDecember2026 && (day === currentDayNum);
+                let isFirstDeadline = (day === 9);
+                let isFinalDeadline = (day === 11);
+
+                if (isToday) {
+                    cell.className += " bg-emerald-600 text-white font-bold ring-2 ring-emerald-300";
+                } else if (isFirstDeadline) {
+                    cell.className += " bg-amber-100 text-amber-900 font-bold border border-amber-300";
+                } else if (isFinalDeadline) {
+                    cell.className += " bg-rose-100 text-rose-900 font-bold border border-rose-300";
+                } else {
+                    cell.className += " hover:bg-slate-100 text-slate-700";
+                }
+
+                cell.innerHTML = `<span>${day}</span>`;
+
+                if (isFirstDeadline) {
+                    cell.innerHTML += `<span class="text-[9px] text-amber-700 scale-90">①締切</span>`;
+                } else if (isFinalDeadline) {
+                    cell.innerHTML += `<span class="text-[9px] text-rose-700 scale-90">最終</span>`;
+                }
+
+                calendarGrid.appendChild(cell);
+            }
+        }
+
+        // メイン描画処理
+        function renderApp() {
+            const container = document.getElementById('teams-container');
+            const selectedFilter = document.getElementById('filter-team').value;
+            container.innerHTML = "";
+
+            teamNames.forEach(team => {
+                if (selectedFilter !== "all" && selectedFilter !== team) {
+                    return; // フィルター除外
+                }
+
+                // 班ごとの完了数計算
+                let teamCompletedCount = 0;
+                itemKeys.forEach(item => {
+                    if (progressData[team][item.key] === 2) teamCompletedCount++;
+                    else if (progressData[team][item.key] === 1) teamCompletedCount += 0.5;
+                });
+                let teamPercent = Math.round((teamCompletedCount / itemKeys.length) * 100);
+
+                // 班カード作成
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 flex flex-col justify-between transition hover:shadow-md";
+
+                // カードヘッダー
+                let headerHtml = `
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <h3 class="font-bold text-lg text-slate-800">${team}</h3>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full ${teamPercent === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                            進捗: ${teamPercent}%
+                        </span>
+                    </div>
+                `;
+
+                // 項目リスト
+                let itemsHtml = `<div class="space-y-3">`;
+                itemKeys.forEach(item => {
+                    let statusIndex = progressData[team][item.key];
+                    let statusObj = statuses[statusIndex];
+
+                    itemsHtml += `
+                        <div class="flex items-center justify-between bg-slate-50/70 p-2.5 rounded-xl border border-slate-100">
+                            <div>
+                                <div class="text-sm font-bold text-slate-700">${item.label}</div>
+                                <div class="text-[11px] text-slate-400">${item.desc}</div>
+                            </div>
+                            <button onclick="toggleStatus('${team}', '${item.key}')" 
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition shadow-sm ${statusObj.bg}">
+                                ${statusObj.label}
+                            </button>
+                        </div>
+                    `;
+                });
+                itemsHtml += `</div>`;
+
+                card.innerHTML = headerHtml + itemsHtml;
+                container.appendChild(card);
+            });
+
+            // 全体進捗テキスト更新
+            const overallPercent = calculateOverallProgress();
+            document.getElementById('overall-progress-text').textContent = `全体完了度: ${overallPercent}%`;
+        }
+
+        // イベントリスナー設定
+        document.getElementById('filter-team').addEventListener('change', renderApp);
+
+        // 初期化実行
+        window.onload = function() {
+            updateDateDisplay();
+            renderCalendar();
+            renderApp();
+        };
+    </script>
+</body>
+</html>
